@@ -947,24 +947,19 @@ const App = (function () {
       wrap.appendChild(bloco);
     });
 
-    // M10 / B3: Lista nominal de feriados do período para impressão e mobile
+    // Lista nominal de feriados/pontes aproveitados DENTRO do bloco contínuo de descanso
     const feriadosPeriodo = [];
     const jaVistos = new Set();
-    meses.forEach((mref) => {
-      const ano = mref.getFullYear(), mes = mref.getMonth();
-      const diasNoMes = new Date(ano, mes + 1, 0).getDate();
-      for (let dia = 1; dia <= diasNoMes; dia++) {
-        const dt = new Date(ano, mes, dia);
-        const k = H.iso(dt);
-        if (mapa[k] && !jaVistos.has(k)) {
-          jaVistos.add(k);
-          feriadosPeriodo.push({ data: k, nome: mapa[k].nome });
-        }
+    for (let d = new Date(ini); d <= fim; d = H.addDias(d, 1)) {
+      const k = H.iso(d);
+      if (mapa[k] && (mapa[k].tipo === "feriado" || mapa[k].tipo === "facultativo") && !jaVistos.has(k)) {
+        jaVistos.add(k);
+        feriadosPeriodo.push({ data: k, nome: mapa[k].nome });
       }
-    });
+    }
     if (feriadosPeriodo.length) {
       const listaFeriados = el("div", "mini-feriados-lista");
-      listaFeriados.innerHTML = `<strong>Feriados/pontes no mês:</strong> ` +
+      listaFeriados.innerHTML = `<strong>Feriados/pontes aproveitados no período:</strong> ` +
         feriadosPeriodo.map((f) => {
           const partes = f.data.split("-");
           return `${partes[2]}/${H.MESES[Number(partes[1]) - 1]} (${escapeHtml(f.nome)})`;
@@ -981,8 +976,7 @@ const App = (function () {
       `<span class="lg lg-especial"></span>Banco/TRE` +
       `<span class="lg lg-ponte"></span>Ponte/facult.` +
       `<span class="lg lg-meio"></span>Meio período` +
-      `<span class="lg lg-fds"></span>Fim de semana` +
-      `<span class="lg lg-fora-feriado"></span>Feriado próximo (fora do período)`;
+      `<span class="lg lg-fds"></span>Fim de semana`;
     wrap.appendChild(leg);
     return wrap;
   }
@@ -998,16 +992,8 @@ const App = (function () {
       && dt <= ctx.fim;
     if (!dentroBloco) {
       if (ctx.setFerias.has(k)) return "ferias";
-      // Marca feriados/pontes mesmo FORA do bloco, para o usuário enxergar as
-      // oportunidades de emenda vizinhas (ex.: um feriado logo antes/depois do
-      // bloco que ele poderia aproveitar). Fim de semana é sempre "folga", então
-      // só destacamos quando NÃO é fim de semana.
-      const cf = Motor.classificar(dt, ctx.mapa);
-      if (!H.ehFimDeSemana(dt)) {
-        if (cf.estado === "folga") return "fora feriado-fora";
-        if (cf.estado === "facultativo") return "fora ponte-fora";
-        if (cf.estado === "meio") return "fora meio-fora";
-      }
+      // Dias fora do bloco de descanso NÃO devem ser destacados com cores ou bordas de feriado/ponte,
+      // para não induzir o usuário a achar que estão conectados ao período de férias daquele card.
       return H.ehFimDeSemana(dt) ? "fora fds-fora" : "fora";
     }
     if (ctx.setFerias.has(k)) return "ferias";
