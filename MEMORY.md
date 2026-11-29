@@ -320,6 +320,33 @@ Propostas estruturadas e validadas para modernização da aba de simulações e 
 4. **Cache & PWA (`sw.js`)**:
    - `CACHE_VERSION` atualizado para `"v9"`.
 
+---
+
+## [2026-11-29 13:15] - Correção Visual de Feriados Desconexos no Minicalendário & Fim de Férias em Feriados
+
+### 🔍 Problemas Identificados & Causa Raiz
+1. **Feriados Desconexos Destacados Visualmente no Card (`js/app.js`)**:
+   - *Falha*: Em cards de férias com blocos contínuos específicos (ex.: 08/nov a 12/nov com folga de 06/nov a 15/nov), o minicalendário destacava visualmente dias anteriores como 01 a 04/nov (Finados, pontes e feriado municipal) com bordas pontilhadas azuis/verdes (`ponte-fora` e `feriado-fora`), e a legenda/rodapé listava todos os feriados do mês inteiro.
+   - *Causa Raiz*: `classeDoDia` aplicava classes com bordas e cores de feriado a dias fora do período (`!dentroBloco`), e `feriadosPeriodo` iterava por todo o mês do calendário, dando a falsa impressão de que os dias 01 a 04 estavam "conectados" ao descanso, mesmo com o dia 05/nov sendo útil não coberto por abonada.
+2. **Férias de 5 Dias Terminando em Sábado ou em Feriado (`js/motor.js`)**:
+   - *Falha*: O motor permitia que períodos de 5 dias terminassem no sábado (ex.: 16/nov a 20/nov), queimando um dia de férias no sábado 20/nov que, além de fim de semana, é Feriado Nacional da Consciência Negra.
+   - *Causa Raiz*: `classificar` priorizava `ehFimDeSemana` sobre `mapa`, tratando feriados nacionais em sábado/domingo apenas como "Fim de semana" sem penalidade por feriado desperdiçado, e o motor não bloqueava encerramento de férias em feriado.
+
+### 🛠️ Correções Implementadas
+1. **Visual do Minicalendário (`js/app.js`)**:
+   - `classeDoDia`: Dias fora do bloco contínuo de descanso (`!dentroBloco`) retornam estritamente `"fora"` (ou `"fora fds-fora"`), sem classes de feriado ou bordas pontilhadas.
+   - Rodapé de feriados: Agora lista única e exclusivamente feriados/pontes aproveitados **dentro do bloco contínuo de descanso**.
+   - Legenda: Removido item "Feriado próximo (fora do período)".
+2. **Motor de Cálculo (`js/motor.js`)**:
+   - `classificar`: Prioriza `mapa[iso(dt)]` sobre fim de semana, identificando corretamente feriados nacionais em sábados/domingos (ex.: 20/nov Consciência Negra).
+   - Bloqueio de término em feriado: Descartadas opções de férias cujo `fimTentativa` caia em feriado ou ponto facultativo oficial (`ehFeriadoOuFacultativo`).
+   - Bloqueio de 5 dias em fins de semana: Períodos curtos de 5 dias não encerram mais em sábado ou domingo.
+3. **Testes Unitários (`test/motor.test.js`)**:
+   - Adicionados testes garantindo que `fimFerias` nunca encerra em feriado/facultativo e férias de 5 dias nunca terminam em sábado/domingo. Total de 30 testes passando.
+4. **Cache & PWA (`sw.js`)**:
+   - `CACHE_VERSION` atualizado para `"v10"`.
+
+
 
 
 
