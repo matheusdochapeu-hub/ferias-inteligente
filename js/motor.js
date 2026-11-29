@@ -111,13 +111,13 @@ const Motor = (function () {
 
   /* Classifica um dia: "folga" | "facultativo" | "meio" | "util". */
   function classificar(dt, mapa) {
-    if (ehFimDeSemana(dt)) return { estado: "folga", motivo: "Fim de semana" };
     const esp = mapa[iso(dt)];
     if (esp) {
-      if (esp.tipo === "feriado") return { estado: "folga", motivo: esp.nome };
-      if (esp.tipo === "facultativo") return { estado: "facultativo", motivo: esp.nome };
-      if (esp.tipo === "meio") return { estado: "meio", motivo: esp.nome };
+      if (esp.tipo === "feriado") return { estado: "folga", motivo: esp.nome, ehFeriado: true };
+      if (esp.tipo === "facultativo") return { estado: "facultativo", motivo: esp.nome, ehFacultativo: true };
+      if (esp.tipo === "meio") return { estado: "meio", motivo: esp.nome, ehMeio: true };
     }
+    if (ehFimDeSemana(dt)) return { estado: "folga", motivo: "Fim de semana" };
     return { estado: "util", motivo: "Dia útil" };
   }
 
@@ -144,6 +144,12 @@ const Motor = (function () {
     if (!ehFimDeSemana(fim)) return false;
     const dSeguinte = addDias(fim, fim.getDay() === 6 ? 2 : 1);
     return ehLivre(dSeguinte, mapa);
+  }
+
+  /* Verifica se um dia é feriado ou ponto facultativo no mapa. */
+  function ehFeriadoOuFacultativo(dt, mapa) {
+    const esp = mapa[iso(dt)];
+    return !!(esp && (esp.tipo === "feriado" || esp.tipo === "facultativo"));
   }
 
   /* Config de recursos por modo. */
@@ -199,7 +205,7 @@ const Motor = (function () {
     if (!semFerias) {
       for (let d = new Date(inicio); d <= fimFerias; d = addDias(d, 1)) {
         const c = classificar(d, mapa);
-        if (c.estado === "folga" && !ehFimDeSemana(d)) res.feriadosDesperdicados++;
+        if (c.estado === "folga" && (!ehFimDeSemana(d) || c.ehFeriado)) res.feriadosDesperdicados++;
       }
     }
 
@@ -721,6 +727,10 @@ const Motor = (function () {
         if (sobrepoeRecesso(d, fimTentativa, mapa)) continue;
         // Não encerrar férias em sábado ou domingo imediatamente antes de recesso/feriado
         if (ehFimDeSemanaPreFolga(fimTentativa, mapa)) continue;
+        // Não encerrar férias em feriado oficial ou ponto facultativo (desperdício do dia de descanso)
+        if (ehFeriadoOuFacultativo(fimTentativa, mapa)) continue;
+        // Em períodos curtos (5 dias), férias não devem terminar em sábado/domingo (queima dia não trabalhado)
+        if (diasFerias === 5 && ehFimDeSemana(fimTentativa)) continue;
 
         if (proibirSexta && d.getDay() === 5) continue;
         if (proibirAntecedenciaFeriado) {
