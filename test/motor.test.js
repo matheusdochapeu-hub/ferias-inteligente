@@ -219,3 +219,55 @@ test("geral: fimFerias nunca encerra em sábado ou domingo que antecede feriado 
     });
   });
 });
+
+test("geral: fimFerias nunca encerra em feriado oficial ou ponto facultativo", () => {
+  const entes = [
+    { id: "usp", cidade: "São Paulo" },
+    { id: "usp", cidade: "São Carlos" },
+    { id: "pmrp", cidade: null },
+    { id: "limeira", cidade: null }
+  ];
+
+  entes.forEach(({ id, cidade }) => {
+    const mapa = Motor.montarCalendario(id, cidade);
+    [5, 10, 15, 20, 30].forEach((dias) => {
+      const sugestoes = Motor.calcular(id, cidade, dias, "corridas");
+      sugestoes.forEach((sug) => {
+        const fIso = Motor.helpers.iso(sug.fimFerias);
+        const esp = mapa[fIso];
+        const ehFeriado = !!(esp && (esp.tipo === "feriado" || esp.tipo === "facultativo"));
+        assert.equal(
+          ehFeriado,
+          false,
+          `${id} (${cidade || "geral"}) ${dias} dias: fimFerias em ${fIso} não pode encerrar em feriado/facultativo (${esp ? esp.nome : ""})`
+        );
+      });
+    });
+  });
+});
+
+test("férias de 5 dias: nunca encerram em sábado ou domingo", () => {
+  const entes = [
+    { id: "usp", cidade: "São Paulo" },
+    { id: "usp", cidade: "São Carlos" },
+    { id: "pmrp", cidade: null },
+    { id: "limeira", cidade: null }
+  ];
+
+  entes.forEach(({ id, cidade }) => {
+    const sugestoes = Motor.calcular(id, cidade, 5, "corridas");
+    sugestoes.forEach((sug) => {
+      const diaSemana = sug.fimFerias.getDay();
+      assert.notEqual(
+        diaSemana,
+        6,
+        `${id} 5 dias: fimFerias não pode ser sábado (${Motor.helpers.iso(sug.fimFerias)})`
+      );
+      assert.notEqual(
+        diaSemana,
+        0,
+        `${id} 5 dias: fimFerias não pode ser domingo (${Motor.helpers.iso(sug.fimFerias)})`
+      );
+    });
+  });
+});
