@@ -127,6 +127,25 @@ const Motor = (function () {
     return c.estado === "folga" || c.estado === "facultativo";
   }
 
+  /* Verifica se o período de férias sobrepõe qualquer dia de recesso institucional. */
+  function sobrepoeRecesso(ini, fim, mapa) {
+    for (let dt = new Date(ini); dt <= fim; dt = addDias(dt, 1)) {
+      const esp = mapa[iso(dt)];
+      if (esp && esp.nome && esp.nome.toLowerCase().includes("recesso")) return true;
+    }
+    return false;
+  }
+
+  /* Verifica se o fim das férias cai num sábado ou domingo que antecede imediatamente
+   * uma folga (recesso, feriado ou ponto facultativo na segunda-feira subsequente).
+   * O servidor já não trabalharia nesse fim de semana; gastar dias de férias
+   * no sábado/domingo que antecede o recesso/feriado é desperdício. */
+  function ehFimDeSemanaPreFolga(fim, mapa) {
+    if (!ehFimDeSemana(fim)) return false;
+    const dSeguinte = addDias(fim, fim.getDay() === 6 ? 2 : 1);
+    return ehLivre(dSeguinte, mapa);
+  }
+
   /* Config de recursos por modo. */
   /* Config de recursos por modo. usarDiasEspeciais é controlado SEPARADAMENTE
    * (ligado quando o usuário informa banco de horas / folgas TRE disponíveis),
@@ -697,6 +716,12 @@ const Motor = (function () {
       // É vedado iniciar férias às sextas-feiras (dois dias que antecedem o DSR)
       // e no período de dois dias que antecede feriado ou ponto facultativo.
       if (!soFolgas) {
+        const fimTentativa = addDias(d, diasFerias - 1);
+        // Não sobrepor dias de recesso institucional (ex.: recesso de fim de ano da USP)
+        if (sobrepoeRecesso(d, fimTentativa, mapa)) continue;
+        // Não encerrar férias em sábado ou domingo imediatamente antes de recesso/feriado
+        if (ehFimDeSemanaPreFolga(fimTentativa, mapa)) continue;
+
         if (proibirSexta && d.getDay() === 5) continue;
         if (proibirAntecedenciaFeriado) {
           const prox1 = classificar(addDias(d, 1), mapa);
