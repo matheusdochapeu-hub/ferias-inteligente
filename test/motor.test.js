@@ -156,3 +156,66 @@ test("pmrp: mantém flexibilidade padrão permitindo inícios em sexta-feira qua
   const temInicioSexta = sugestoes.some((sug) => sug.inicioFerias.getDay() === 5);
   assert.equal(temInicioSexta, true, "PMRP sem restrição de CLT deve continuar permitindo inícios em sexta");
 });
+
+test("usp: férias nunca sobrepõem o recesso nem o fim de semana que o antecede (18 e 19/dez)", () => {
+  const cidades = ["São Paulo", "Ribeirão Preto", "Piracicaba"];
+  const duracoes = [5, 10, 15, 20, 30];
+
+  cidades.forEach((cidade) => {
+    duracoes.forEach((dias) => {
+      const sugestoes = Motor.calcular("usp", cidade, dias, "corridas");
+      assert.ok(sugestoes.length > 0);
+
+      sugestoes.forEach((sug) => {
+        const iniIso = Motor.helpers.iso(sug.inicioFerias);
+        const fimIso = Motor.helpers.iso(sug.fimFerias);
+
+        // Férias não podem terminar no sábado 18/12 nem no domingo 19/12 (fim de semana pré-recesso)
+        assert.notEqual(
+          fimIso,
+          "2027-12-18",
+          `Férias de ${dias} dias em ${cidade} não podem terminar no sábado pré-recesso (18/12/2027)`
+        );
+        assert.notEqual(
+          fimIso,
+          "2027-12-19",
+          `Férias de ${dias} dias em ${cidade} não podem terminar no domingo pré-recesso (19/12/2027)`
+        );
+
+        // Férias não podem sobrepor nenhum dia do recesso (20/12 a 31/12)
+        assert.ok(
+          fimIso < "2027-12-20" || iniIso > "2027-12-31",
+          `Férias de ${dias} dias (${iniIso} a ${fimIso}) em ${cidade} não podem sobrepor o recesso (20/12 a 31/12)`
+        );
+      });
+    });
+  });
+});
+
+test("geral: fimFerias nunca encerra em sábado ou domingo que antecede feriado ou recesso", () => {
+  const entes = [
+    { id: "usp", cidade: "São Paulo" },
+    { id: "pmrp", cidade: null },
+    { id: "limeira", cidade: null }
+  ];
+
+  entes.forEach(({ id, cidade }) => {
+    const mapa = Motor.montarCalendario(id, cidade);
+    [5, 10, 15, 20, 30].forEach((dias) => {
+      const sugestoes = Motor.calcular(id, cidade, dias, "corridas");
+      sugestoes.forEach((sug) => {
+        const f = sug.fimFerias;
+        if (Motor.helpers.ehFimDeSemana(f)) {
+          const dSeguinte = Motor.helpers.addDias(f, f.getDay() === 6 ? 2 : 1);
+          const c = Motor.classificar(dSeguinte, mapa);
+          const folgaSubsequente = c.estado === "folga" || c.estado === "facultativo";
+          assert.equal(
+            folgaSubsequente,
+            false,
+            `${id} ${dias} dias: fimFerias em ${Motor.helpers.iso(f)} (${Motor.helpers.fmtExt(f)}) não pode anteceder folga em ${Motor.helpers.iso(dSeguinte)} (${c.motivo})`
+          );
+        }
+      });
+    });
+  });
+});
