@@ -350,3 +350,22 @@ Propostas estruturadas e validadas para modernização da aba de simulações e 
 
 
 
+
+## [2026-12-28 13:00] - Revisão e Correção Automática (/autofix)
+
+### 🔍 Problemas Identificados & Causa Raiz
+- Workflows usavam actions por tag móvel (v4, v6) com permissões de escrita; uma tag comprometida poderia executar código no runner.
+- O job de geração abre PR com contents: write e pull-requests: write.
+
+### 🛠️ Correções Implementadas
+- actions/checkout@v4, actions/setup-node@v4 e peter-evans/create-pull-request@v6 fixados por commit SHA, com comentário indicando a versão.
+- Ambos os workflows (ci.yml e gerar-proximo-ano.yml) atualizados.
+
+### 🧪 Validação
+- YAML dos workflows validado com PyYAML.
+- node --test test/*.test.js: **30 testes, 0 falhas**.
+
+### 🧠 Regras & Decisões Aprendidas
+- Fixar GitHub Actions por SHA é obrigatório em workflows com permissões de escrita.
+- Manter o mínimo de permissões necessárias; revisar tags/renovações periodicamente.
+- Atualizar SHAs é uma ação manual (Dependabot de Actions pode ajudar).
