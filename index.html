@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Férias Inteligente — Servidores Públicos</title>
   <meta name="description" content="Descubra as melhores datas para tirar férias e emendar feriados — servidores da USP e das Prefeituras de Ribeirão Preto e Limeira." />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://abacus.jasoncameron.dev; frame-src https://docs.google.com https://forms.gle;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://abacus.jasoncameron.dev; frame-src https://docs.google.com https://forms.gle; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests;" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
 
   <!-- PWA: instalável e offline -->
   <link rel="manifest" href="manifest.webmanifest" />
@@ -225,7 +226,7 @@
         <!-- o iframe é inserido por JS só quando o modal abre (carregamento sob demanda) -->
       </div>
       <p class="feedback-fallback">
-        Não carregou? <a href="https://docs.google.com/forms/d/e/1FAIpQLSeExwQLLXY9nAI6n32576JQa5Oe_PEftQVVt5DUeYVUiAxKNA/viewform" target="_blank" rel="noopener">Abrir o formulário em uma nova aba</a>.
+        Não carregou? <a href="https://docs.google.com/forms/d/e/1FAIpQLSeExwQLLXY9nAI6n32576JQa5Oe_PEftQVVt5DUeYVUiAxKNA/viewform" target="_blank" rel="noopener noreferrer">Abrir o formulário em uma nova aba</a>.
       </p>
     </div>
   </div>

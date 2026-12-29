@@ -8,8 +8,8 @@
  *       • /get/{namespace}/{key} -> apenas lê (não incrementa)
  *   - O número NÃO aparece para o visitante comum. Ele só é exibido num
  *     painelzinho discreto quando o modo DEV é ativado por:
- *       (a) URL secreta:  ...?dev=67086719
- *       (b) Atalho:       digite a sequência "dev" e informe a senha no prompt
+ *       (a) Parâmetro/âncora: ...?dev ou ...#dev
+ *       (b) Atalho:           digite a sequência "dev" fora de inputs e modais
  *
  * ⚠️ AVISO DE SEGURANÇA (importante):
  *   Este é um site estático e público. A "senha" abaixo fica no JavaScript que

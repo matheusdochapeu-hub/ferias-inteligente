@@ -43,17 +43,28 @@ jobs:
 
       - name: Determinar ano-alvo e rodada
         id: ctx
+        env:
+          INPUT_ALVO: ${{ github.event.inputs.alvo }}
+          INPUT_MOLDE: ${{ github.event.inputs.molde }}
         run: |
           ANO_CORRENTE=$(date -u +%Y)
           MES_CORRENTE=$(date -u +%m)
           # ano-alvo = corrente + 1 (a menos que informado manualmente)
-          if [ -n "${{ github.event.inputs.alvo }}" ]; then
-            ALVO="${{ github.event.inputs.alvo }}"
+          if [ -n "$INPUT_ALVO" ]; then
+            if ! [[ "$INPUT_ALVO" =~ ^[0-9]{4}$ ]]; then
+              echo "Erro: input 'alvo' inválido (esperado 4 dígitos)." >&2
+              exit 1
+            fi
+            ALVO="$INPUT_ALVO"
           else
             ALVO=$((ANO_CORRENTE + 1))
           fi
-          if [ -n "${{ github.event.inputs.molde }}" ]; then
-            MOLDE="${{ github.event.inputs.molde }}"
+          if [ -n "$INPUT_MOLDE" ]; then
+            if ! [[ "$INPUT_MOLDE" =~ ^[0-9]{4}$ ]]; then
+              echo "Erro: input 'molde' inválido (esperado 4 dígitos)." >&2
+              exit 1
+            fi
+            MOLDE="$INPUT_MOLDE"
           else
             MOLDE=$ANO_CORRENTE
           fi
